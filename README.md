@@ -2,7 +2,7 @@
 
 Vivaldi主軸のOS。Debian stable + KDE Plasma を土台に、ログインするとVivaldiが最大化で開きます。
 
-紹介サイト: https://os42.itx42c3.workers.dev/ （英語版: https://os42.itx42c3.workers.dev/en/）
+紹介サイト: [https://os42.itx42c3.workers.dev/](https://os42.itx42c3.workers.dev/)（[英語版](https://os42.itx42c3.workers.dev/en/)）
 
 ## 公開予定
 
@@ -30,7 +30,7 @@ OS42の対応言語は日本語と英語だけです。ただしVivaldiは80言�
 
 An OS built around Vivaldi. Based on Debian stable and KDE Plasma, Vivaldi opens maximized as soon as you log in.
 
-Site: https://os42.itx42c3.workers.dev/en/ (Japanese: https://os42.itx42c3.workers.dev/)
+Site: [https://os42.itx42c3.workers.dev/en/](https://os42.itx42c3.workers.dev/en/) ([Japanese](https://os42.itx42c3.workers.dev/))
 
 ## Release schedule
 
