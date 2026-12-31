@@ -1,0 +1,62 @@
+name: Mirror beta ISO to GitHub Release
+
+# One-off mirror for v1.0.0-beta1: after the primary R2 download opens at
+# 2027-01-01 00:00 JST (15:00 UTC), fetch the ISO from R2, verify it, and
+# publish it as a GitHub Release asset. Safe to re-run.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "5 15 31 12 *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-beta1
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAG: v1.0.0-beta1
+      ISO: OS42-v1.0.0-beta1-Toyohira-amd64.iso
+      ISO_URL: https://os42.itx42c3.workers.dev/download/OS42-v1.0.0-beta1-Toyohira-amd64.iso
+      ISO_SIZE: "2002118656"
+      ISO_SHA256: 192a912d3d76e4501c3f2ae327d004b85336513173d2262cbca7821061cd5d0d
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download ISO from R2 (retry until the gate opens)
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fL --retry 3 -o "$ISO" "$ISO_URL"; then
+              break
+            fi
+            echo "not downloadable yet (attempt $i), waiting 60s"
+            sleep 60
+          done
+          test -f "$ISO"
+
+      - name: Verify size and SHA256
+        run: |
+          size=$(stat -c%s "$ISO")
+          echo "size: $size (expected $ISO_SIZE)"
+          test "$size" = "$ISO_SIZE"
+          echo "$ISO_SHA256  $ISO" | sha256sum -c -
+          echo "$ISO_SHA256  $ISO" > "$ISO.sha256"
+
+      - name: Create or update the release
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ISO" "$ISO.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$ISO" "$ISO.sha256" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title 'OS42 v1.0.0-beta1 "Toyohira"' \
+              --notes-file .github/release-notes-v1.0.0-beta1.md
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets \
+            --jq '{url, assets: [.assets[] | {name, size}]}'
